@@ -31,7 +31,12 @@ def student_delete(request, pk):
         student.delete()
         messages.success(request, 'Student deleted.')
         return redirect('student_list')
-    return render(request, 'confirm_delete.html', {'object': student, 'kind': 'student', 'cancel_url': 'student_list'})
+    return render(request, 'confirm_delete.html', {
+        'object': student,
+        'display_name': student.full_name,
+        'kind': 'student',
+        'cancel_url': 'student_list',
+    })
 
 
 def teacher_list(request):
@@ -58,7 +63,12 @@ def teacher_delete(request, pk):
         teacher.delete()
         messages.success(request, 'Teacher deleted.')
         return redirect('teacher_list')
-    return render(request, 'confirm_delete.html', {'object': teacher, 'kind': 'teacher', 'cancel_url': 'teacher_list'})
+    return render(request, 'confirm_delete.html', {
+        'object': teacher,
+        'display_name': teacher.full_name,
+        'kind': 'teacher',
+        'cancel_url': 'teacher_list',
+    })
 
 
 def course_list(request):
@@ -106,4 +116,9 @@ def course_delete(request, pk):
         else:
             messages.success(request, 'Course deleted.')
         return redirect('course_list')
-    return render(request, 'confirm_delete.html', {'object': course, 'kind': 'course', 'cancel_url': 'course_list'})
+    return render(request, 'confirm_delete.html', {
+        'object': course,
+        'display_name': course.name,
+        'kind': 'course',
+        'cancel_url': 'course_list',
+    })
