@@ -1,5 +1,5 @@
 from django import forms
-from .models import Course, Student, Teacher
+from .models import Student, Teacher
 
 
 class NameFieldsForm(forms.ModelForm):
@@ -21,7 +21,7 @@ class StudentForm(NameFieldsForm):
         widgets = {
             'age': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 120}),
             'year_level': forms.Select(attrs={'class': 'form-select'}),
-            'course': forms.Select(attrs={'class': 'form-select'}),
+            'course': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. BSIT'}),
             'email': forms.EmailInput(attrs={'class': 'form-control'}),
         }
 
@@ -29,12 +29,11 @@ class StudentForm(NameFieldsForm):
         super().__init__(*args, **kwargs)
         self.fields['age'].min_value = 1
         self.fields['age'].max_value = 120
-        self.fields['course'].queryset = Course.objects.order_by('name')
         if self.instance and self.instance.pk:
-            self.fields['preview_id'].initial = self.instance.public_id
+            self.fields['preview_id'].initial = self.instance.student_id
         else:
             from .models import next_public_id
-            self.fields['preview_id'].initial = next_public_id('SC', Student)
+            self.fields['preview_id'].initial = next_public_id('SC', Student, 'student_id')
 
 
 class TeacherForm(NameFieldsForm):
@@ -42,25 +41,18 @@ class TeacherForm(NameFieldsForm):
 
     class Meta:
         model = Teacher
-        fields = ['first_name', 'middle_name', 'last_name', 'year_level_taught', 'courses', 'email']
+        fields = ['first_name', 'middle_name', 'last_name', 'department', 'email', 'year_level_taught']
+        labels = {'department': 'Department / taught course'}
         widgets = {
             'year_level_taught': forms.Select(attrs={'class': 'form-select'}),
-            'courses': forms.CheckboxSelectMultiple,
+            'department': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. BSIT'}),
             'email': forms.EmailInput(attrs={'class': 'form-control'}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['courses'].queryset = Course.objects.order_by('name')
         if self.instance and self.instance.pk:
-            self.fields['preview_id'].initial = self.instance.public_id
+            self.fields['preview_id'].initial = self.instance.teacher_id
         else:
             from .models import next_public_id
-            self.fields['preview_id'].initial = next_public_id('TC', Teacher)
-
-
-class CourseForm(forms.ModelForm):
-    class Meta:
-        model = Course
-        fields = ['name']
-        widgets = {'name': forms.TextInput(attrs={'class': 'form-control'})}
+            self.fields['preview_id'].initial = next_public_id('TC', Teacher, 'teacher_id')
