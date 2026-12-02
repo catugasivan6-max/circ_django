@@ -26,13 +26,8 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "crispy_forms",
-    "crispy_bootstrap5",
     "students",
 ]
-
-CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
-CRISPY_TEMPLATE_PACK = "bootstrap5"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -66,10 +61,10 @@ WSGI_APPLICATION = "CIRC_project.wsgi.application"
 
 local_database_url = "postgres://{user}:{password}@{host}:{port}/{name}".format(
     user=quote(os.environ.get("DB_USER", "postgres"), safe=""),
-    password=quote(os.environ.get("DB_PASSWORD", ""), safe=""),
+    password=quote(os.environ.get("DB_PASSWORD", "admin123"), safe=""),
     host=os.environ.get("DB_HOST", "localhost"),
     port=os.environ.get("DB_PORT", "5432"),
-    name=quote(os.environ.get("DB_NAME", "jmm_db"), safe=""),
+    name=quote(os.environ.get("DB_NAME", "circ_db"), safe=""),
 )
 DATABASES = {
     "default": dj_database_url.config(
@@ -104,3 +99,6 @@ MAILERS = {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
+
+CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
+CRISPY_TEMPLATE_PACK = "bootstrap5"
