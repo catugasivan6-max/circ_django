@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+from urllib.parse import quote
 
 import dj_database_url
 
@@ -58,16 +59,16 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "CIRC_project.wsgi.application"
 
+local_database_url = "postgres://{user}:{password}@{host}:{port}/{name}".format(
+    user=quote(os.environ.get("DB_USER", "postgres"), safe=""),
+    password=quote(os.environ.get("DB_PASSWORD", ""), safe=""),
+    host=os.environ.get("DB_HOST", "localhost"),
+    port=os.environ.get("DB_PORT", "5432"),
+    name=quote(os.environ.get("DB_NAME", "jmm_db"), safe=""),
+)
 DATABASES = {
     "default": dj_database_url.config(
-        default={
-            "ENGINE": "django.db.backends.postgresql",
-            "NAME": os.environ.get("DB_NAME", "jmm_db"),
-            "USER": os.environ.get("DB_USER", "postgres"),
-            "PASSWORD": os.environ.get("DB_PASSWORD", ""),
-            "HOST": os.environ.get("DB_HOST", "localhost"),
-            "PORT": os.environ.get("DB_PORT", "5432"),
-        },
+        default=os.environ.get("LOCAL_DATABASE_URL", local_database_url),
         conn_max_age=600,
     )
 }
