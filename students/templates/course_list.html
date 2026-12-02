@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Courses · CIRC{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Course management</h1>
+<div class="row g-4">
+  <div class="col-lg-5">
+    <section class="card"><div class="card-body">
+      <h2 class="h5">Add a course</h2>
+      <form method="post" novalidate>{% csrf_token %}{% include 'form_fields.html' with form=form %}<button class="btn btn-primary mt-3">Save course</button></form>
+    </div></section>
+  </div>
+  <div class="col-lg-7">
+    <section class="card"><div class="card-body">
+      <h2 class="h5">Courses</h2>
+      <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Course</th><th>Students</th><th>Teachers</th><th>Actions</th></tr></thead><tbody>
+      {% for course in courses %}<tr><td><a href="{% url 'course_detail' course.pk %}">{{ course.name }}</a></td><td>{{ course.student_count }}</td><td>{{ course.teacher_count }}</td><td class="text-nowrap"><a href="{% url 'course_detail' course.pk %}">View</a> · <a href="{% url 'course_edit' course.pk %}">Edit</a> · <a class="text-danger" href="{% url 'course_delete' course.pk %}">Delete</a></td></tr>
+      {% empty %}<tr><td colspan="4" class="text-secondary">No courses added yet.</td></tr>{% endfor %}
+      </tbody></table></div>
+    </div></section>
+  </div>
+</div>
+{% endblock %}
