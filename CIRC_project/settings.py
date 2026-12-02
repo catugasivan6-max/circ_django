@@ -2,7 +2,6 @@
 
 import os
 from pathlib import Path
-from urllib.parse import quote
 
 import dj_database_url
 
@@ -61,19 +60,21 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "CIRC_project.wsgi.application"
 
-local_database_url = "postgres://{user}:{password}@{host}:{port}/{name}".format(
-    user=quote(os.environ.get("DB_USER", "postgres"), safe=""),
-    password=quote(os.environ.get("DB_PASSWORD", "admin123"), safe=""),
-    host=os.environ.get("DB_HOST", "localhost"),
-    port=os.environ.get("DB_PORT", "5432"),
-    name=quote(os.environ.get("DB_NAME", "circ_db"), safe=""),
-)
-DATABASES = {
-    "default": dj_database_url.config(
-        default=os.environ.get("LOCAL_DATABASE_URL", local_database_url),
-        conn_max_age=600,
-    )
-}
+# Render supplies DATABASE_URL. For local development, use the project's SQLite
+# file by default so an unrelated or stale local PostgreSQL schema is not used.
+# Set LOCAL_DATABASE_URL explicitly if local development should use PostgreSQL.
+database_url = os.environ.get("DATABASE_URL") or os.environ.get("LOCAL_DATABASE_URL")
+if database_url:
+    DATABASES = {
+        "default": dj_database_url.config(default=database_url, conn_max_age=600)
+    }
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
