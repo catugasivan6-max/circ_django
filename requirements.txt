@@ -3,3 +3,5 @@ gunicorn
 dj-database-url
 whitenoise
 psycopg[binary]
+django-crispy-forms
+crispy-bootstrap5
