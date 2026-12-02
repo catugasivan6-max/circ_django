@@ -13,6 +13,7 @@ class NameFieldsForm(forms.ModelForm):
 
 
 class StudentForm(NameFieldsForm):
+    course = forms.ChoiceField(label='Course', choices=(), widget=forms.Select(attrs={'class': 'form-select'}))
     preview_id = forms.CharField(label='Student ID', required=False, disabled=True, widget=forms.TextInput(attrs={'class': 'form-control'}))
 
     class Meta:
@@ -21,7 +22,6 @@ class StudentForm(NameFieldsForm):
         widgets = {
             'age': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 120}),
             'year_level': forms.Select(attrs={'class': 'form-select'}),
-            'course': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. BSIT'}),
             'email': forms.EmailInput(attrs={'class': 'form-control'}),
         }
 
@@ -29,7 +29,9 @@ class StudentForm(NameFieldsForm):
         super().__init__(*args, **kwargs)
         self.fields['age'].min_value = 1
         self.fields['age'].max_value = 120
-        self.fields['course'].queryset = Course.objects.order_by('name')
+        self.fields['course'].choices = [('', 'Select a course')] + [
+            (course.name, course.name) for course in Course.objects.order_by('name')
+        ]
         if self.instance and self.instance.pk:
             self.fields['preview_id'].initial = self.instance.student_id
         else:
@@ -38,25 +40,37 @@ class StudentForm(NameFieldsForm):
 
 
 class TeacherForm(NameFieldsForm):
+    department = forms.MultipleChoiceField(
+        label='Courses taught',
+        choices=(),
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+    )
     preview_id = forms.CharField(label='Teacher ID', required=False, disabled=True, widget=forms.TextInput(attrs={'class': 'form-control'}))
 
     class Meta:
         model = Teacher
-        fields = ['first_name', 'middle_name', 'last_name', 'year_level_taught', 'courses', 'email']
+        fields = ['first_name', 'middle_name', 'last_name', 'year_level_taught', 'department', 'email']
         widgets = {
             'year_level_taught': forms.Select(attrs={'class': 'form-select'}),
-            'courses': forms.CheckboxSelectMultiple,
             'email': forms.EmailInput(attrs={'class': 'form-control'}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['courses'].queryset = Course.objects.order_by('name')
+        course_names = list(Course.objects.order_by('name').values_list('name', flat=True))
+        self.fields['department'].choices = [(name, name) for name in course_names]
         if self.instance and self.instance.pk:
+            self.fields['department'].initial = [
+                name.strip() for name in (self.instance.department or '').split(',') if name.strip()
+            ]
             self.fields['preview_id'].initial = self.instance.teacher_id
         else:
             from .models import next_public_id
             self.fields['preview_id'].initial = next_public_id('TC', Teacher, 'teacher_id')
+
+    def clean_department(self):
+        return ', '.join(self.cleaned_data.get('department', []))
 
 
 class CourseForm(forms.ModelForm):

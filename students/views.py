@@ -1,6 +1,6 @@
 from django.contrib import messages
-from django.db.models import Count, Q
-from django.db.models.deletion import ProtectedError
+from django.db.models import Q
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import CourseForm, StudentForm, TeacherForm
@@ -9,9 +9,9 @@ from .models import Course, Student, Teacher
 
 def student_list(request):
     query = request.GET.get('q', '').strip()
-    students = Student.objects.select_related('course').order_by('last_name', 'first_name')
+    students = Student.objects.order_by('last_name', 'first_name')
     if query:
-        students = students.filter(Q(first_name__icontains=query) | Q(middle_name__icontains=query) | Q(last_name__icontains=query) | Q(student_id__icontains=query) | Q(course__name__icontains=query))
+        students = students.filter(Q(first_name__icontains=query) | Q(middle_name__icontains=query) | Q(last_name__icontains=query) | Q(student_id__icontains=query) | Q(course__icontains=query))
     return render(request, 'student_list.html', {'students': students, 'query': query})
 
 
@@ -41,9 +41,9 @@ def student_delete(request, pk):
 
 def teacher_list(request):
     query = request.GET.get('q', '').strip()
-    teachers = Teacher.objects.prefetch_related('courses').order_by('last_name', 'first_name')
+    teachers = Teacher.objects.order_by('last_name', 'first_name')
     if query:
-        teachers = teachers.filter(Q(first_name__icontains=query) | Q(middle_name__icontains=query) | Q(last_name__icontains=query) | Q(teacher_id__icontains=query) | Q(courses__name__icontains=query)).distinct()
+        teachers = teachers.filter(Q(first_name__icontains=query) | Q(middle_name__icontains=query) | Q(last_name__icontains=query) | Q(teacher_id__icontains=query) | Q(department__icontains=query))
     return render(request, 'teacher_list.html', {'teachers': teachers, 'query': query})
 
 
@@ -77,22 +77,26 @@ def course_list(request):
         form.save()
         messages.success(request, 'Course added successfully.')
         return redirect('course_list')
-    courses = Course.objects.annotate(
-        student_count=Count('students', distinct=True),
-        teacher_count=Count('teachers', distinct=True),
-    ).order_by('name')
+    courses = list(Course.objects.order_by('name'))
+    for course in courses:
+        course.student_count = Student.objects.filter(course=course.name).count()
+        course.teacher_count = sum(
+            course.name in [name.strip() for name in (teacher.department or '').split(',')]
+            for teacher in Teacher.objects.only('department')
+        )
     return render(request, 'course_list.html', {'courses': courses, 'form': form})
 
 
 def course_detail(request, pk):
-    course = get_object_or_404(
-        Course.objects.prefetch_related('students', 'teachers'),
-        pk=pk,
-    )
+    course = get_object_or_404(Course, pk=pk)
+    teachers = [
+        teacher for teacher in Teacher.objects.order_by('last_name', 'first_name')
+        if course.name in [name.strip() for name in (teacher.department or '').split(',')]
+    ]
     return render(request, 'course_detail.html', {
         'course': course,
-        'students': course.students.order_by('last_name', 'first_name'),
-        'teachers': course.teachers.order_by('last_name', 'first_name'),
+        'students': Student.objects.filter(course=course.name).order_by('last_name', 'first_name'),
+        'teachers': teachers,
     })
 
 
@@ -100,7 +104,16 @@ def course_form(request, pk):
     course = get_object_or_404(Course, pk=pk)
     form = CourseForm(request.POST or None, instance=course)
     if request.method == 'POST' and form.is_valid():
-        form.save()
+        old_name = course.name
+        new_name = form.cleaned_data['name']
+        with transaction.atomic():
+            form.save()
+            Student.objects.filter(course=old_name).update(course=new_name)
+            for teacher in Teacher.objects.exclude(department='').only('pk', 'department'):
+                names = [name.strip() for name in teacher.department.split(',')]
+                if old_name in names:
+                    teacher.department = ', '.join(new_name if name == old_name else name for name in names)
+                    teacher.save(update_fields=['department'])
         messages.success(request, 'Course updated successfully.')
         return redirect('course_list')
     return render(request, 'record_form.html', {'form': form, 'title': 'Edit course', 'cancel_url': 'course_list'})
@@ -109,11 +122,15 @@ def course_form(request, pk):
 def course_delete(request, pk):
     course = get_object_or_404(Course, pk=pk)
     if request.method == 'POST':
-        try:
-            course.delete()
-        except ProtectedError:
-            messages.error(request, 'This course cannot be deleted while students are enrolled in it.')
+        student_count = Student.objects.filter(course=course.name).count()
+        teacher_assigned = any(
+            course.name in [name.strip() for name in (teacher.department or '').split(',')]
+            for teacher in Teacher.objects.only('department')
+        )
+        if student_count or teacher_assigned:
+            messages.error(request, 'This course cannot be deleted while students or teachers are assigned to it.')
         else:
+            course.delete()
             messages.success(request, 'Course deleted.')
         return redirect('course_list')
     return render(request, 'confirm_delete.html', {
