@@ -28,6 +28,7 @@ class NameFieldsForm(forms.ModelForm):
 
 class StudentForm(NameFieldsForm):
     course = forms.ChoiceField(label='Course', choices=(), widget=forms.Select(attrs={'class': 'form-select'}))
+    email = forms.EmailField(widget=forms.EmailInput(attrs={'class': 'form-control', 'type': 'email'}))
     preview_id = forms.CharField(label='Student ID', required=False, disabled=True, widget=forms.TextInput(attrs={'class': 'form-control'}))
 
     class Meta:
@@ -52,8 +53,15 @@ class StudentForm(NameFieldsForm):
             from .models import next_public_id
             self.fields['preview_id'].initial = next_public_id('SC', Student, 'student_id')
 
+    def clean_email(self):
+        email = self.cleaned_data['email'].strip()
+        if email.rsplit('@', 1)[-1].lower() != 'gmail.com':
+            raise forms.ValidationError('Please enter a valid Gmail address ending in @gmail.com.')
+        return email
+
 
 class TeacherForm(NameFieldsForm):
+    email = forms.EmailField(widget=forms.EmailInput(attrs={'class': 'form-control', 'type': 'email'}))
     department = forms.ChoiceField(
         label='Courses taught',
         choices=(),
@@ -88,6 +96,12 @@ class TeacherForm(NameFieldsForm):
 
     def clean_department(self):
         return self.cleaned_data.get('department', '')
+
+    def clean_email(self):
+        email = self.cleaned_data['email'].strip()
+        if email.rsplit('@', 1)[-1].lower() != 'gmail.com':
+            raise forms.ValidationError('Please enter a valid Gmail address ending in @gmail.com.')
+        return email
 
 
 class CourseForm(forms.ModelForm):
