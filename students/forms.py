@@ -3,12 +3,26 @@ from .models import Course, Student, Teacher
 
 
 class NameFieldsForm(forms.ModelForm):
-    first_name = forms.CharField(min_length=2, widget=forms.TextInput(attrs={'class': 'form-control'}))
-    middle_name = forms.CharField(required=False, min_length=2, widget=forms.TextInput(attrs={'class': 'form-control'}))
-    last_name = forms.CharField(min_length=2, widget=forms.TextInput(attrs={'class': 'form-control'}))
+    first_name = forms.CharField(min_length=2, widget=forms.TextInput(attrs={'class': 'form-control', 'minlength': 2}))
+    middle_name = forms.CharField(required=False, min_length=2, widget=forms.TextInput(attrs={'class': 'form-control', 'minlength': 2}))
+    last_name = forms.CharField(min_length=2, widget=forms.TextInput(attrs={'class': 'form-control', 'minlength': 2}))
+
+    def clean_first_name(self):
+        value = self.cleaned_data['first_name'].strip()
+        if len(value) < 2:
+            raise forms.ValidationError('First name must be at least 2 characters long.')
+        return value
+
+    def clean_last_name(self):
+        value = self.cleaned_data['last_name'].strip()
+        if len(value) < 2:
+            raise forms.ValidationError('Last name must be at least 2 characters long.')
+        return value
 
     def clean_middle_name(self):
         value = self.cleaned_data.get('middle_name', '').strip()
+        if value and len(value) < 2:
+            raise forms.ValidationError('Middle name must be at least 2 characters long when provided.')
         return value or None
 
 
@@ -40,11 +54,11 @@ class StudentForm(NameFieldsForm):
 
 
 class TeacherForm(NameFieldsForm):
-    department = forms.MultipleChoiceField(
+    department = forms.ChoiceField(
         label='Courses taught',
         choices=(),
         required=False,
-        widget=forms.CheckboxSelectMultiple,
+        widget=forms.RadioSelect,
     )
     preview_id = forms.CharField(label='Teacher ID', required=False, disabled=True, widget=forms.TextInput(attrs={'class': 'form-control'}))
 
@@ -61,16 +75,19 @@ class TeacherForm(NameFieldsForm):
         course_names = list(Course.objects.order_by('name').values_list('name', flat=True))
         self.fields['department'].choices = [(name, name) for name in course_names]
         if self.instance and self.instance.pk:
-            self.fields['department'].initial = [
-                name.strip() for name in (self.instance.department or '').split(',') if name.strip()
-            ]
+            # Older records may contain multiple courses; keep one selected in
+            # the single-choice form and let the user choose a replacement.
+            self.fields['department'].initial = next(
+                (name.strip() for name in (self.instance.department or '').split(',') if name.strip()),
+                '',
+            )
             self.fields['preview_id'].initial = self.instance.teacher_id
         else:
             from .models import next_public_id
             self.fields['preview_id'].initial = next_public_id('TC', Teacher, 'teacher_id')
 
     def clean_department(self):
-        return ', '.join(self.cleaned_data.get('department', []))
+        return self.cleaned_data.get('department', '')
 
 
 class CourseForm(forms.ModelForm):
