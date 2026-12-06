@@ -121,14 +121,19 @@ def course_form(request, pk):
 
 def course_delete(request, pk):
     course = get_object_or_404(Course, pk=pk)
+    student_count = Student.objects.filter(course=course.name).count()
+    teacher_count = sum(
+        course.name in [name.strip() for name in (teacher.department or '').split(',')]
+        for teacher in Teacher.objects.only('department')
+    )
     if request.method == 'POST':
-        student_count = Student.objects.filter(course=course.name).count()
-        teacher_assigned = any(
-            course.name in [name.strip() for name in (teacher.department or '').split(',')]
-            for teacher in Teacher.objects.only('department')
-        )
-        if student_count or teacher_assigned:
-            messages.error(request, 'This course cannot be deleted while students or teachers are assigned to it.')
+        if student_count or teacher_count:
+            messages.error(
+                request,
+                f'Cannot delete {course.name}: {student_count} student(s) and '
+                f'{teacher_count} teacher(s) are assigned. Remove this course from '
+                'their records first, then try again.',
+            )
         else:
             course.delete()
             messages.success(request, 'Course deleted.')
@@ -138,6 +143,8 @@ def course_delete(request, pk):
         'display_name': course.name,
         'kind': 'course',
         'cancel_url': 'course_list',
+        'student_count': student_count,
+        'teacher_count': teacher_count,
     })
 
 
