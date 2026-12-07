@@ -1,1 +1,16 @@
-{% extends 'base.html' %}{% block title %}Delete {{ kind }} · CIRC{% endblock %}{% block content %}<div class="row justify-content-center"><div class="col-lg-6"><section class="card"><div class="card-body p-4"><h1 class="h3">Delete {{ kind }}?</h1><p>Are you sure you want to delete <strong>{{ object.full_name|default:object.name }}</strong>?</p><form method="post">{% csrf_token %}<button class="btn btn-danger">Delete</button> <a class="btn btn-outline-secondary" href="{% url cancel_url %}">Cancel</a></form></div></section></div></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Delete {{ kind }} · CIRC{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <section class="card"><div class="card-body p-4">
+      <h1 class="h3">Delete {{ kind }}?</h1>
+      <p>Are you sure you want to delete <strong>{{ display_name }}</strong>?</p>
+      {% if kind == 'course' %}
+      <p class="text-secondary">A course can only be deleted when it has no assigned students or teachers. Current assignments: {{ student_count }} student(s), {{ teacher_count }} teacher(s).</p>
+      {% endif %}
+      <form method="post">{% csrf_token %}<button class="btn btn-danger">Delete</button> <a class="btn btn-outline-secondary" href="{% url cancel_url %}">Cancel</a></form>
+    </div></section>
+  </div>
+</div>
+{% endblock %}

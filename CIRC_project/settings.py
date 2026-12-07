@@ -25,6 +25,8 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "crispy_forms",          
+    "crispy_bootstrap5",     
     "students",
 ]
 
@@ -58,19 +60,21 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "CIRC_project.wsgi.application"
 
-DATABASES = {
-    "default": dj_database_url.config(
-        default={
-            "ENGINE": "django.db.backends.postgresql",
-            "NAME": os.environ.get("DB_NAME", "jmm_db"),
-            "USER": os.environ.get("DB_USER", "postgres"),
-            "PASSWORD": os.environ.get("DB_PASSWORD", ""),
-            "HOST": os.environ.get("DB_HOST", "localhost"),
-            "PORT": os.environ.get("DB_PORT", "5432"),
-        },
-        conn_max_age=600,
-    )
-}
+# Render supplies DATABASE_URL. For local development, use the project's SQLite
+# file by default so an unrelated or stale local PostgreSQL schema is not used.
+# Set LOCAL_DATABASE_URL explicitly if local development should use PostgreSQL.
+database_url = os.environ.get("DATABASE_URL") or os.environ.get("LOCAL_DATABASE_URL")
+if database_url:
+    DATABASES = {
+        "default": dj_database_url.config(default=database_url, conn_max_age=600)
+    }
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -98,3 +102,6 @@ MAILERS = {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
+
+CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
+CRISPY_TEMPLATE_PACK = "bootstrap5"
