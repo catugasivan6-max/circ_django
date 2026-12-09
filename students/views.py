@@ -7,6 +7,20 @@ from .forms import CourseForm, StudentForm, TeacherForm
 from .models import Course, Student, Teacher
 
 
+def dashboard(request):
+    courses = list(Course.objects.order_by('name'))
+    for course in courses:
+        course.student_count = Student.objects.filter(course=course.name).count()
+    courses.sort(key=lambda course: (-course.student_count, course.name.lower()))
+    return render(request, 'dashboard.html', {
+        'student_count': Student.objects.count(),
+        'teacher_count': Teacher.objects.count(),
+        'course_count': Course.objects.count(),
+        'recent_students': Student.objects.order_by('-pk')[:5],
+        'courses': courses[:6],
+    })
+
+
 def student_list(request):
     query = request.GET.get('q', '').strip()
     students = Student.objects.order_by('last_name', 'first_name')
