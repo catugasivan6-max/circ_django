@@ -22,4 +22,5 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', student_views.dashboard, name='dashboard'),
     path('students/', include('students.urls')),
+    path('teachers/', include('teachers.urls')),
 ]

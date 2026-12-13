@@ -1,5 +1,5 @@
 from django import forms
-from .models import Course, Student, Teacher
+from .models import Course, Student
 
 
 class NameFieldsForm(forms.ModelForm):
@@ -52,50 +52,6 @@ class StudentForm(NameFieldsForm):
         else:
             from .models import next_public_id
             self.fields['preview_id'].initial = next_public_id('SC', Student, 'student_id')
-
-    def clean_email(self):
-        email = self.cleaned_data['email'].strip()
-        if email.rsplit('@', 1)[-1].lower() != 'gmail.com':
-            raise forms.ValidationError('Please enter a valid Gmail address ending in @gmail.com.')
-        return email
-
-
-class TeacherForm(NameFieldsForm):
-    email = forms.EmailField(widget=forms.EmailInput(attrs={'class': 'form-control', 'type': 'email'}))
-    department = forms.ChoiceField(
-        label='Courses taught',
-        choices=(),
-        required=False,
-        widget=forms.RadioSelect,
-    )
-    preview_id = forms.CharField(label='Teacher ID', required=False, disabled=True, widget=forms.TextInput(attrs={'class': 'form-control'}))
-
-    class Meta:
-        model = Teacher
-        fields = ['first_name', 'middle_name', 'last_name', 'year_level_taught', 'department', 'email']
-        widgets = {
-            'year_level_taught': forms.Select(attrs={'class': 'form-select'}),
-            'email': forms.EmailInput(attrs={'class': 'form-control'}),
-        }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        course_names = list(Course.objects.order_by('name').values_list('name', flat=True))
-        self.fields['department'].choices = [(name, name) for name in course_names]
-        if self.instance and self.instance.pk:
-            # Older records may contain multiple courses; keep one selected in
-            # the single-choice form and let the user choose a replacement.
-            self.fields['department'].initial = next(
-                (name.strip() for name in (self.instance.department or '').split(',') if name.strip()),
-                '',
-            )
-            self.fields['preview_id'].initial = self.instance.teacher_id
-        else:
-            from .models import next_public_id
-            self.fields['preview_id'].initial = next_public_id('TC', Teacher, 'teacher_id')
-
-    def clean_department(self):
-        return self.cleaned_data.get('department', '')
 
     def clean_email(self):
         email = self.cleaned_data['email'].strip()
